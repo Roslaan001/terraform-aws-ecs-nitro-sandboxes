@@ -46,5 +46,4 @@ The module uses `aws_cloudcontrolapi_resource` for `AWS::ECS::CapacityProvider` 
 ## Related repositories
 
 - [Reusable EKS workload module](https://github.com/Roslaan001/terraform-aws-eks-nitro-sandbox-workload)
-- [EKS Nitro Sandboxes](https://github.com/Roslaan001/terraform-aws-eks-nitro-sandboxes)
 - [EC2 Nitro Sandboxes](https://github.com/Roslaan001/terraform-aws-ec2-nitro-sandboxes)
