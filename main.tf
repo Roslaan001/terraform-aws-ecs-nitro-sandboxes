@@ -101,10 +101,6 @@ resource "aws_iam_role" "task" {
   tags = var.tags
 }
 
-# 5. Standard ECS Task Definition (Native Provider Resource)
-# NOTE: In terraform-provider-aws (v6.x), the aws_ecs_task_definition resource
-# does not yet expose trusted_execution_configuration directly in its schema.
-# The standard definition manages the workload baseline:
 resource "aws_ecs_task_definition" "standard" {
   family                   = "${var.cluster_name}-workload"
   requires_compatibilities = ["EC2"]
