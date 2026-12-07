@@ -1,7 +1,6 @@
 data "aws_partition" "current" {}
 data "aws_region" "current" {}
 
-# 1. ECS Cluster with Container Insights
 resource "aws_ecs_cluster" "this" {
   name = var.cluster_name
 
@@ -10,69 +9,42 @@ resource "aws_ecs_cluster" "this" {
     value = "enabled"
   }
 
-  tags = merge(
-    var.tags,
-    {
-      Environment = var.environment
-    }
-  )
+  tags = merge(var.tags, { Environment = var.environment })
 }
 
-# 2. CloudWatch Log Group for Task Logging
-resource "aws_cloudwatch_log_group" "ecs" {
+resource "aws_cloudwatch_log_group" "this" {
   name              = "/aws/ecs/${var.cluster_name}"
-  retention_in_days = 30
-
-  tags = merge(
-    var.tags,
-    {
-      Environment = var.environment
-    }
-  )
+  retention_in_days = var.log_retention_days
+  tags              = merge(var.tags, { Environment = var.environment })
 }
 
-# 3. Security Group for ECS Tasks
-resource "aws_security_group" "ecs_tasks" {
-  name_prefix = "${var.cluster_name}-task-sg-"
-  description = "Security group for ECS Nitro Sandbox tasks"
+resource "aws_security_group" "tasks" {
+  name_prefix = "${var.cluster_name}-tasks-"
+  description = "ECS Nitro Sandbox task ENIs; no inbound traffic by default"
   vpc_id      = var.vpc_id
 
-  #trivy:ignore:AVD-AWS-0104:Required for outbound HTTPS to ECR and AWS APIs
   egress {
-    description = "Allow HTTPS egress for container image pulls and AWS APIs"
+    description = "HTTPS to image registries and AWS APIs; route through NAT or VPC endpoints"
     from_port   = 443
     to_port     = 443
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  tags = merge(
-    var.tags,
-    {
-      Environment = var.environment
-      Name        = "${var.cluster_name}-tasks-sg"
-    }
-  )
+  tags = merge(var.tags, { Environment = var.environment })
 }
 
-# 4. IAM Roles for ECS Execution and Task
 resource "aws_iam_role" "execution" {
-  name_prefix = "${var.cluster_name}-exec-role-"
-  description = "Execution role for ECS agent to pull images and push logs"
-
+  name_prefix = "${var.cluster_name}-exec-"
+  description = "ECS task execution role for image pulls and logs"
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Principal = {
-          Service = "ecs-tasks.amazonaws.com"
-        }
-        Action = "sts:AssumeRole"
-      }
-    ]
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "ecs-tasks.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
   })
-
   tags = var.tags
 }
 
@@ -82,77 +54,124 @@ resource "aws_iam_role_policy_attachment" "execution" {
 }
 
 resource "aws_iam_role" "task" {
-  name_prefix = "${var.cluster_name}-task-role-"
-  description = "Task role assumed by sandboxed container workload"
-
+  name_prefix = "${var.cluster_name}-task-"
+  description = "IAM role assumed by the sandboxed task"
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Principal = {
-          Service = "ecs-tasks.amazonaws.com"
-        }
-        Action = "sts:AssumeRole"
-      }
-    ]
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "ecs-tasks.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
   })
-
   tags = var.tags
 }
 
-resource "aws_ecs_task_definition" "standard" {
-  family                   = "${var.cluster_name}-workload"
-  requires_compatibilities = ["EC2"]
-  network_mode             = "awsvpc"
-  cpu                      = var.task_cpu
-  memory                   = var.task_memory
-  execution_role_arn       = aws_iam_role.execution.arn
-  task_role_arn            = aws_iam_role.task.arn
+# ECS requires this instance-role name prefix for its Managed Instances policy.
+resource "aws_iam_role" "instance" {
+  name_prefix = "ecsInstanceRole-"
+  description = "Instance profile role for ECS Managed Instances"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "ec2.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+  tags = var.tags
+}
 
-  runtime_platform {
-    operating_system_family = "LINUX"
-    cpu_architecture        = "X86_64"
-  }
+resource "aws_iam_role_policy_attachment" "instance" {
+  role       = aws_iam_role.instance.name
+  policy_arn = "arn:${data.aws_partition.current.partition}:iam::aws:policy/AmazonECSInstanceRolePolicyForManagedInstances"
+}
 
-  container_definitions = jsonencode([
-    {
-      name      = "sandbox-app"
-      image     = var.container_image
-      essential = true
-      command   = ["/bin/sh", "-c", "echo 'ECS Task Running'; while true; do sleep 3600; done"]
-      logConfiguration = {
-        logDriver = "awslogs"
-        options = {
-          "awslogs-group"         = aws_cloudwatch_log_group.ecs.name
-          "awslogs-region"        = data.aws_region.current.region
-          "awslogs-stream-prefix" = "sandbox"
-        }
+resource "aws_iam_instance_profile" "instance" {
+  name_prefix = "ecsInstanceProfile-"
+  role        = aws_iam_role.instance.name
+  tags        = var.tags
+}
+
+resource "aws_iam_role" "infrastructure" {
+  name_prefix = "${var.cluster_name}-infra-"
+  description = "Infrastructure role for ECS Managed Instances"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "ecs.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+  tags = var.tags
+}
+
+resource "aws_iam_role_policy_attachment" "infrastructure" {
+  role       = aws_iam_role.infrastructure.name
+  policy_arn = "arn:${data.aws_partition.current.partition}:iam::aws:policy/AmazonECSInfrastructureRolePolicyForManagedInstances"
+}
+
+resource "aws_iam_role_policy" "infrastructure_pass_instance_role" {
+  name = "pass-managed-instance-role"
+  role = aws_iam_role.infrastructure.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = "iam:PassRole"
+      Resource = aws_iam_role.instance.arn
+      Condition = {
+        StringLike = { "iam:PassedToService" = "ec2.amazonaws.com" }
       }
-      readonlyRootFilesystem = true
-      user                   = "10001"
-      linuxParameters = {
-        initProcessEnabled = true
-        capabilities = {
-          drop = ["ALL"]
+    }]
+  })
+}
+
+# Cloud Control exposes the ECS API fields that the native AWS provider does not yet model.
+resource "aws_cloudcontrolapi_resource" "capacity_provider" {
+  type_name = "AWS::ECS::CapacityProvider"
+
+  desired_state = jsonencode({
+    Name        = "${var.cluster_name}-nitro"
+    ClusterName = aws_ecs_cluster.this.name
+    Tags        = [for key, value in merge(var.tags, { Environment = var.environment }) : { Key = key, Value = value }]
+    ManagedInstancesProvider = {
+      InfrastructureRoleArn = aws_iam_role.infrastructure.arn
+      PropagateTags         = "CAPACITY_PROVIDER"
+      InstanceLaunchTemplate = {
+        Ec2InstanceProfileArn = aws_iam_instance_profile.instance.arn
+        NitroEnclavesEnabled  = true
+        CapacityOptionType    = "ON_DEMAND"
+        NetworkConfiguration = {
+          Subnets        = var.private_subnet_ids
+          SecurityGroups = [aws_security_group.tasks.id]
+        }
+        InstanceRequirements = {
+          VCpuCount            = { Min = 4, Max = 8 }
+          MemoryMiB            = { Min = 8192, Max = 32768 }
+          InstanceGenerations  = ["current"]
+          BurstablePerformance = "excluded"
+          BareMetal            = "excluded"
         }
       }
     }
-  ])
+  })
 
-  tags = var.tags
+  depends_on = [
+    aws_iam_role_policy_attachment.instance,
+    aws_iam_role_policy_attachment.infrastructure,
+    aws_iam_role_policy.infrastructure_pass_instance_role
+  ]
 }
 
-# 6. Native AWS Cloud Control API Resource for Nitro Sandbox Task Definition
-# This provides the official AWS API bridge for TrustedExecutionConfiguration
-# without invoking local-exec or external scripts.
-resource "aws_cloudcontrolapi_resource" "nitro_task_def" {
-  count     = var.enable_cloudcontrol_nitro_task ? 1 : 0
+resource "aws_cloudcontrolapi_resource" "task_definition" {
   type_name = "AWS::ECS::TaskDefinition"
 
   desired_state = jsonencode({
-    Family                  = "${var.cluster_name}-nitro-sandbox"
-    RequiresCompatibilities = ["EC2"]
+    Family                  = "${var.cluster_name}-sandbox"
+    RequiresCompatibilities = ["MANAGED_INSTANCES"]
     NetworkMode             = "awsvpc"
     Cpu                     = var.task_cpu
     Memory                  = var.task_memory
@@ -162,47 +181,64 @@ resource "aws_cloudcontrolapi_resource" "nitro_task_def" {
       OperatingSystemFamily = "LINUX"
       CpuArchitecture       = "X86_64"
     }
-    TrustedExecutionConfiguration = {
-      IsolationMode = var.isolation_mode
-    }
-    ContainerDefinitions = [
-      {
-        Name      = "nitro-sandbox-app"
-        Image     = var.container_image
-        Essential = true
-        Command   = ["/bin/sh", "-c", "echo 'ECS Nitro Sandbox Task Running'; while true; do sleep 3600; done"]
-        LogConfiguration = {
-          LogDriver = "awslogs"
-          Options = {
-            "awslogs-group"         = aws_cloudwatch_log_group.ecs.name
-            "awslogs-region"        = data.aws_region.current.region
-            "awslogs-stream-prefix" = "nitro-sandbox"
-          }
+    TrustedExecutionConfiguration = merge(
+      { IsolationMode = var.isolation_mode },
+      var.attestation_policy == null ? {} : { AttestationPolicy = var.attestation_policy }
+    )
+    ContainerDefinitions = [{
+      Name                   = "sandbox-app"
+      Image                  = var.container_image
+      Essential              = true
+      User                   = "10001"
+      ReadonlyRootFilesystem = true
+      Command                = ["/bin/sh", "-c", "while true; do sleep 3600; done"]
+      LogConfiguration = {
+        LogDriver = "awslogs"
+        Options = {
+          "awslogs-group"         = aws_cloudwatch_log_group.this.name
+          "awslogs-region"        = data.aws_region.current.region
+          "awslogs-stream-prefix" = "sandbox"
         }
-        ReadonlyRootFilesystem = true
-        User                   = "10001"
       }
-    ]
+      LinuxParameters = {
+        InitProcessEnabled = true
+        Capabilities       = { Drop = ["ALL"] }
+      }
+    }]
+    Tags = [for key, value in merge(var.tags, { Environment = var.environment }) : { Key = key, Value = value }]
   })
+
+  depends_on = [aws_iam_role_policy_attachment.execution]
+
+  lifecycle {
+    precondition {
+      condition     = var.isolation_mode != "CONFIDENTIAL_SANDBOX" || var.attestation_policy != null
+      error_message = "attestation_policy must be set when isolation_mode is CONFIDENTIAL_SANDBOX."
+    }
+  }
 }
 
-# 7. Optional ECS Service (EC2 Launch Type with awsvpc networking)
-resource "aws_ecs_service" "sample" {
+resource "aws_ecs_service" "this" {
   name            = "${var.cluster_name}-service"
   cluster         = aws_ecs_cluster.this.id
-  task_definition = aws_ecs_task_definition.standard.arn
-  desired_count   = 0 # Default 0 to prevent scheduling errors until ECS container instances join
-  launch_type     = "EC2"
-
+  task_definition = aws_cloudcontrolapi_resource.task_definition.id
+  desired_count   = var.desired_count
   network_configuration {
-    subnets         = var.private_subnet_ids
-    security_groups = [aws_security_group.ecs_tasks.id]
+    subnets          = var.private_subnet_ids
+    security_groups  = [aws_security_group.tasks.id]
+    assign_public_ip = false
   }
+  capacity_provider_strategy {
+    capacity_provider = aws_cloudcontrolapi_resource.capacity_provider.id
+    weight            = 1
+  }
+  deployment_minimum_healthy_percent = 0
+  deployment_maximum_percent         = 100
+  wait_for_steady_state              = var.wait_for_steady_state
+  tags                               = merge(var.tags, { Environment = var.environment })
 
-  tags = merge(
-    var.tags,
-    {
-      Environment = var.environment
-    }
-  )
+  depends_on = [
+    aws_iam_role_policy_attachment.execution,
+    aws_cloudcontrolapi_resource.capacity_provider
+  ]
 }

@@ -1,16 +1,19 @@
-# Terraform AWS ECS Nitro Sandbox
+# Terraform AWS ECS Nitro Sandboxes
 
-Terraform module and runnable example for an ECS sandbox environment.
+Terraform module that creates an Amazon ECS cluster and runs tasks as AWS Nitro Sandboxes on ECS Managed Instances. The module uses the AWS Cloud Control API for the ECS task definition and capacity provider fields that are not yet available in the native AWS provider schema.
 
-## Status
+## What it creates
 
-This is an early implementation. The current example creates a conventional ECS EC2 task. It does **not** yet run the task in a Nitro Sandbox: the service uses the EC2 launch type, and the Nitro task definition is an optional Cloud Control API resource that is disabled by default. Do not treat this as an end-to-end Nitro Sandbox deployment yet.
+- ECS cluster with Container Insights
+- ECS Managed Instances capacity provider with Nitro Sandbox enabled
+- Execution, task, infrastructure, and Managed Instances IAM roles
+- A `MANAGED_INSTANCES` task definition with trusted execution enabled
+- ECS service attached to that capacity provider
+- Task security group and CloudWatch log group
 
-The remaining work is to use ECS Managed Instances, enable Nitro Enclaves on its capacity provider, register a task with `trusted_execution_configuration`, and have the service use that task. The AWS provider support is being tracked in [hashicorp/terraform-provider-aws#50875](https://github.com/hashicorp/terraform-provider-aws/issues/50875).
+The module expects a VPC and subnets with outbound connectivity. The included example creates a VPC with private subnets and a NAT gateway. NAT gateways incur hourly and data processing charges.
 
 ## Use the module
-
-The module expects an existing VPC and private subnets. See [`examples/ecs`](examples/ecs) for a small VPC-backed configuration.
 
 ```hcl
 module "ecs_sandbox" {
@@ -20,15 +23,28 @@ module "ecs_sandbox" {
   environment        = "dev"
   vpc_id             = aws_vpc.sandbox.id
   private_subnet_ids = aws_subnet.private[*].id
+  isolation_mode     = "ISOLATED_SANDBOX"
+  desired_count      = 1
 }
 ```
 
-Run Terraform from `examples/ecs` after configuring AWS credentials. Review the plan before applying; the example provisions billable AWS infrastructure. Destroy the stack when finished.
+For confidential mode, supply an ECS attestation policy envelope in `attestation_policy`. Review AWS requirements for confidential task policy creation and KMS attestation before using it with protected data.
+
+## Run the example
+
+Run Terraform from [`examples/ecs`](examples/ecs) with AWS credentials and an enabled ECS Managed Instances service quota. The example creates a VPC, NAT gateway, ECS cluster, capacity provider, and running Nitro Sandbox task. Review the plan and destroy the stack after validation.
+
+```shell
+terraform init
+terraform plan
+terraform apply
+terraform destroy
+```
+
+The module uses `aws_cloudcontrolapi_resource` for `AWS::ECS::CapacityProvider` and `AWS::ECS::TaskDefinition`. AWS Cloud Control must support these resource types in the selected region.
 
 ## Related repositories
 
 - [Reusable EKS workload module](https://github.com/Roslaan001/terraform-aws-eks-nitro-sandbox-workload)
 - [EKS Nitro Sandboxes](https://github.com/Roslaan001/terraform-aws-eks-nitro-sandboxes)
 - [EC2 Nitro Sandboxes](https://github.com/Roslaan001/terraform-aws-ec2-nitro-sandboxes)
-
-These repos share the Nitro Sandbox project, but each module owns its service-specific infrastructure and lifecycle.

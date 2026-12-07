@@ -1,67 +1,96 @@
 variable "cluster_name" {
-  description = "Name of the ECS Cluster"
+  description = "Name of the ECS cluster and prefix for its service resources."
   type        = string
   default     = "nitro-sandbox-ecs"
 
   validation {
-    condition     = can(regex("^[a-zA-Z0-9-_]+$", var.cluster_name))
-    error_message = "Cluster name must contain only alphanumeric characters, hyphens, and underscores."
+    condition     = can(regex("^[a-zA-Z0-9_-]{1,80}$", var.cluster_name))
+    error_message = "cluster_name must contain 1-80 letters, numbers, hyphens, or underscores."
   }
 }
 
 variable "environment" {
-  description = "Environment name (e.g., dev, prod)"
+  description = "Environment label applied to the resources."
   type        = string
   default     = "dev"
 }
 
 variable "vpc_id" {
-  description = "ID of the VPC where ECS resources will be deployed"
+  description = "VPC in which ECS Managed Instances and task ENIs run."
   type        = string
 }
 
 variable "private_subnet_ids" {
-  description = "List of private subnet IDs for ECS tasks"
+  description = "Private subnets with outbound access through NAT or the required VPC endpoints."
   type        = list(string)
+
+  validation {
+    condition     = length(var.private_subnet_ids) >= 1
+    error_message = "Provide at least one subnet for ECS Managed Instances."
+  }
 }
 
 variable "task_cpu" {
-  description = "CPU units for the task definition (e.g. 512, 1024)"
+  description = "Task CPU units."
   type        = string
   default     = "512"
 }
 
 variable "task_memory" {
-  description = "Memory (in MiB) for the task definition (e.g. 1024, 2048)"
+  description = "Task memory in MiB."
   type        = string
   default     = "1024"
 }
 
 variable "container_image" {
-  description = "Container image for the sample ECS workload"
+  description = "Container image to run inside each Nitro Sandbox."
   type        = string
   default     = "public.ecr.aws/docker/library/busybox:1.36.1"
 }
 
 variable "isolation_mode" {
-  description = "Nitro Sandbox execution mode for ECS ('ISOLATED_SANDBOX' or 'CONFIDENTIAL_SANDBOX')"
+  description = "Task isolation mode supported by ECS Managed Instances."
   type        = string
   default     = "ISOLATED_SANDBOX"
 
   validation {
     condition     = contains(["ISOLATED_SANDBOX", "CONFIDENTIAL_SANDBOX"], var.isolation_mode)
-    error_message = "isolation_mode must be either 'ISOLATED_SANDBOX' or 'CONFIDENTIAL_SANDBOX'."
+    error_message = "isolation_mode must be ISOLATED_SANDBOX or CONFIDENTIAL_SANDBOX."
   }
 }
 
-variable "enable_cloudcontrol_nitro_task" {
-  description = "Whether to provision the Nitro Sandbox TaskDefinition via AWS Cloud Control API to bridge current terraform-provider-aws schema lag"
+variable "attestation_policy" {
+  description = "Base64-encoded ECS attestation policy envelope, required for CONFIDENTIAL_SANDBOX."
+  type        = string
+  default     = null
+  sensitive   = true
+}
+
+variable "desired_count" {
+  description = "Number of Nitro Sandbox tasks to keep running."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.desired_count >= 0 && var.desired_count <= 100
+    error_message = "desired_count must be between 0 and 100."
+  }
+}
+
+variable "wait_for_steady_state" {
+  description = "Wait until the ECS service reaches steady state during apply."
   type        = bool
-  default     = false
+  default     = true
+}
+
+variable "log_retention_days" {
+  description = "CloudWatch Logs retention in days."
+  type        = number
+  default     = 30
 }
 
 variable "tags" {
-  description = "Tags to apply to all ECS resources"
+  description = "Tags applied to the resources that support tagging."
   type        = map(string)
   default     = {}
 }
