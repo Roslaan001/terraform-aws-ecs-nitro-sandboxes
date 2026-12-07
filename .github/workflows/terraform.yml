@@ -1,0 +1,31 @@
+name: Terraform
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+      - uses: terraform-linters/setup-tflint@v4
+      - name: Check formatting
+        run: terraform fmt -check -recursive
+      - name: Validate configurations
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate -no-color
+          terraform -chdir=examples/ecs init -backend=false -input=false
+          terraform -chdir=examples/ecs validate -no-color
+      - name: Run module tests
+        run: terraform test -no-color
+      - name: Run TFLint
+        run: tflint --recursive
