@@ -43,7 +43,46 @@ terraform destroy
 
 The module uses `aws_cloudcontrolapi_resource` for `AWS::ECS::CapacityProvider` and `AWS::ECS::TaskDefinition`. AWS Cloud Control must support these resource types in the selected region.
 
+## Inputs
+
+| Name | Description | Type | Default | Required |
+| --- | --- | --- | --- | :---: |
+| `vpc_id` | VPC in which ECS Managed Instances and task ENIs run | `string` | n/a | yes |
+| `private_subnet_ids` | Private subnets with outbound access through NAT or required VPC endpoints | `list(string)` | n/a | yes |
+| `cluster_name` | Name of the ECS cluster and prefix for its service resources | `string` | `"nitro-sandbox-ecs"` | no |
+| `environment` | Environment label applied to the resources | `string` | `"dev"` | no |
+| `task_cpu` | Task CPU units | `string` | `"512"` | no |
+| `task_memory` | Task memory in MiB | `string` | `"1024"` | no |
+| `container_image` | Container image to run inside each Nitro Sandbox | `string` | `"public.ecr.aws/docker/library/busybox:1.36.1"` | no |
+| `isolation_mode` | Task isolation mode (`ISOLATED_SANDBOX` or `CONFIDENTIAL_SANDBOX`) | `string` | `"ISOLATED_SANDBOX"` | no |
+| `attestation_policy` | Base64-encoded ECS attestation policy envelope (required for `CONFIDENTIAL_SANDBOX`) | `string` | `null` | no |
+| `desired_count` | Number of Nitro Sandbox tasks to keep running (`0`–`100`) | `number` | `1` | no |
+| `wait_for_steady_state` | Wait until the ECS service reaches steady state during apply | `bool` | `true` | no |
+| `log_retention_days` | CloudWatch Logs retention in days | `number` | `30` | no |
+| `tags` | Tags applied to resources that support tagging | `map(string)` | `{}` | no |
+
+## Outputs
+
+| Name | Description |
+| --- | --- |
+| `cluster_id` | ID of the ECS cluster |
+| `cluster_name` | Name of the ECS cluster |
+| `capacity_provider_name` | Cluster-scoped ECS Managed Instances capacity provider with Nitro Sandbox enabled |
+| `task_definition_arn` | ARN of the registered task definition with trusted execution configured |
+| `service_name` | Name of the ECS service using the Nitro Sandbox task definition |
+| `task_execution_role_arn` | ARN of the ECS task execution role |
+| `task_role_arn` | ARN of the task role assumed by the sandbox workload |
+| `infrastructure_role_arn` | ARN of the role ECS assumes to manage Managed Instances |
+| `instance_profile_arn` | ARN of the Managed Instances EC2 instance profile |
+| `security_group_id` | Security group attached to task ENIs and Managed Instances |
+| `cloudwatch_log_group_name` | CloudWatch Logs group used by the task |
+
 ## Related repositories
 
+- [ECS on EC2 Nitro Sandbox parent AMI](https://github.com/Roslaan001/terraform-aws-ecs-ec2-nitro-sandbox-ami) (for self-managed ECS on EC2)
 - [Reusable EKS workload module](https://github.com/Roslaan001/terraform-aws-eks-nitro-sandbox-workload)
 - [EC2 Nitro Sandboxes](https://github.com/Roslaan001/terraform-aws-ec2-nitro-sandboxes)
+
+## License
+
+Apache 2.0. See [LICENSE](LICENSE) for details.
