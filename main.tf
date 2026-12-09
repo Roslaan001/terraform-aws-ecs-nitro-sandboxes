@@ -2,7 +2,8 @@ data "aws_partition" "current" {}
 data "aws_region" "current" {}
 
 resource "aws_ecs_cluster" "this" {
-  name = var.cluster_name
+  count = var.create_cluster ? 1 : 0
+  name  = var.cluster_name
 
   setting {
     name  = "containerInsights"
@@ -10,6 +11,16 @@ resource "aws_ecs_cluster" "this" {
   }
 
   tags = merge(var.tags, { Environment = var.environment })
+}
+
+data "aws_ecs_cluster" "existing" {
+  count        = var.create_cluster ? 0 : 1
+  cluster_name = var.cluster_name
+}
+
+locals {
+  cluster_id   = var.create_cluster ? aws_ecs_cluster.this[0].id : data.aws_ecs_cluster.existing[0].id
+  cluster_name = var.create_cluster ? aws_ecs_cluster.this[0].name : data.aws_ecs_cluster.existing[0].cluster_name
 }
 
 resource "aws_cloudwatch_log_group" "this" {
@@ -135,7 +146,7 @@ resource "aws_cloudcontrolapi_resource" "capacity_provider" {
 
   desired_state = jsonencode({
     Name        = "${var.cluster_name}-nitro"
-    ClusterName = aws_ecs_cluster.this.name
+    ClusterName = local.cluster_name
     Tags        = [for key, value in merge(var.tags, { Environment = var.environment }) : { Key = key, Value = value }]
     ManagedInstancesProvider = {
       InfrastructureRoleArn = aws_iam_role.infrastructure.arn
@@ -220,7 +231,7 @@ resource "aws_cloudcontrolapi_resource" "task_definition" {
 
 resource "aws_ecs_service" "this" {
   name            = "${var.cluster_name}-service"
-  cluster         = aws_ecs_cluster.this.id
+  cluster         = local.cluster_id
   task_definition = aws_cloudcontrolapi_resource.task_definition.id
   desired_count   = var.desired_count
   network_configuration {

@@ -1,11 +1,11 @@
 output "cluster_id" {
   description = "ID of the ECS cluster."
-  value       = aws_ecs_cluster.this.id
+  value       = local.cluster_id
 }
 
 output "cluster_name" {
   description = "Name of the ECS cluster."
-  value       = aws_ecs_cluster.this.name
+  value       = local.cluster_name
 }
 
 output "capacity_provider_name" {

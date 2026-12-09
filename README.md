@@ -1,10 +1,10 @@
 # Terraform AWS ECS Nitro Sandboxes
 
-Terraform module that creates an Amazon ECS cluster and runs tasks as AWS Nitro Sandboxes on ECS Managed Instances. The module uses the AWS Cloud Control API for the ECS task definition and capacity provider fields that are not yet available in the native AWS provider schema.
+Terraform module that creates an Amazon ECS cluster (or attaches to an existing one with `create_cluster = false`) and runs tasks as AWS Nitro Sandboxes on ECS Managed Instances. The module uses the AWS Cloud Control API for the ECS task definition and capacity provider fields that are not yet available in the native AWS provider schema.
 
 ## What it creates
 
-- ECS cluster with Container Insights
+- ECS cluster with Container Insights (optional; set `create_cluster = false` to attach to an existing cluster)
 - ECS Managed Instances capacity provider with Nitro Sandbox enabled
 - Execution, task, infrastructure, and Managed Instances IAM roles
 - A `MANAGED_INSTANCES` task definition with trusted execution enabled
@@ -28,7 +28,7 @@ module "ecs_sandbox" {
 }
 ```
 
-For confidential mode, supply an ECS attestation policy envelope in `attestation_policy`. Review AWS requirements for confidential task policy creation and KMS attestation before using it with protected data.
+For an existing ECS cluster, set `create_cluster = false` and pass its name in `cluster_name`. For confidential mode, supply an ECS attestation policy envelope in `attestation_policy`. Review AWS requirements for confidential task policy creation and KMS attestation before using it with protected data.
 
 ## Run the example
 
@@ -49,6 +49,7 @@ The module uses `aws_cloudcontrolapi_resource` for `AWS::ECS::CapacityProvider` 
 | --- | --- | --- | --- | :---: |
 | `vpc_id` | VPC in which ECS Managed Instances and task ENIs run | `string` | n/a | yes |
 | `private_subnet_ids` | Private subnets with outbound access through NAT or required VPC endpoints | `list(string)` | n/a | yes |
+| `create_cluster` | Create a new ECS cluster (`false` attaches to an existing cluster named by `cluster_name`) | `bool` | `true` | no |
 | `cluster_name` | Name of the ECS cluster and prefix for its service resources | `string` | `"nitro-sandbox-ecs"` | no |
 | `environment` | Environment label applied to the resources | `string` | `"dev"` | no |
 | `task_cpu` | Task CPU units | `string` | `"512"` | no |

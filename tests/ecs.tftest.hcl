@@ -12,6 +12,13 @@ mock_provider "aws" {
     }
   }
 
+  mock_data "aws_ecs_cluster" {
+    defaults = {
+      id  = "arn:aws:ecs:us-east-1:123456789012:cluster/existing-ecs"
+      arn = "arn:aws:ecs:us-east-1:123456789012:cluster/existing-ecs"
+    }
+  }
+
   mock_resource "aws_cloudcontrolapi_resource" {
     defaults = {
       id         = "mock-capacity-provider-or-task-definition"
@@ -74,5 +81,26 @@ run "confidential_mode_configures_attestation" {
   assert {
     condition     = jsondecode(aws_cloudcontrolapi_resource.task_definition.desired_state).TrustedExecutionConfiguration.AttestationPolicy == "dGVzdC1hdHRlc3RhdGlvbi1wb2xpY3k="
     error_message = "Confidential task definitions must pass the attestation policy envelope."
+  }
+}
+
+run "existing_cluster_skips_cluster_creation" {
+  command = apply
+
+  variables {
+    create_cluster     = false
+    cluster_name       = "existing-ecs"
+    vpc_id             = "vpc-12345678"
+    private_subnet_ids = ["subnet-12345678"]
+  }
+
+  assert {
+    condition     = length(aws_ecs_cluster.this) == 0 && length(data.aws_ecs_cluster.existing) == 1
+    error_message = "Setting create_cluster = false must reuse an existing ECS cluster."
+  }
+
+  assert {
+    condition     = aws_ecs_service.this.cluster == data.aws_ecs_cluster.existing[0].id && jsondecode(aws_cloudcontrolapi_resource.capacity_provider.desired_state).ClusterName == "existing-ecs"
+    error_message = "The capacity provider and service must attach to the existing ECS cluster."
   }
 }

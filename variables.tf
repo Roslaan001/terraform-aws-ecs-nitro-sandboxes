@@ -1,3 +1,9 @@
+variable "create_cluster" {
+  description = "Create a new ECS cluster. Set to false to attach the Nitro Sandbox capacity provider and service to an existing cluster named by cluster_name."
+  type        = bool
+  default     = true
+}
+
 variable "cluster_name" {
   description = "Name of the ECS cluster and prefix for its service resources."
   type        = string
