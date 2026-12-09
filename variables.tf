@@ -54,6 +54,12 @@ variable "container_image" {
   default     = "public.ecr.aws/docker/library/busybox:1.36.1"
 }
 
+variable "container_command" {
+  description = "Optional command override for the container. When null, the image's default CMD is used (except for the default busybox image, which runs a keepalive sleep loop)."
+  type        = list(string)
+  default     = null
+}
+
 variable "isolation_mode" {
   description = "Task isolation mode supported by ECS Managed Instances."
   type        = string

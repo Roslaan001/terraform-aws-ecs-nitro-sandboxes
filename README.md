@@ -55,6 +55,7 @@ The module uses `aws_cloudcontrolapi_resource` for `AWS::ECS::CapacityProvider` 
 | `task_cpu` | Task CPU units | `string` | `"512"` | no |
 | `task_memory` | Task memory in MiB | `string` | `"1024"` | no |
 | `container_image` | Container image to run inside each Nitro Sandbox | `string` | `"public.ecr.aws/docker/library/busybox:1.36.1"` | no |
+| `container_command` | Optional command override (when `null`, uses the image's default `CMD`, except the default busybox image runs a keepalive loop) | `list(string)` | `null` | no |
 | `isolation_mode` | Task isolation mode (`ISOLATED_SANDBOX` or `CONFIDENTIAL_SANDBOX`) | `string` | `"ISOLATED_SANDBOX"` | no |
 | `attestation_policy` | Base64-encoded ECS attestation policy envelope (required for `CONFIDENTIAL_SANDBOX`) | `string` | `null` | no |
 | `desired_count` | Number of Nitro Sandbox tasks to keep running (`0`–`100`) | `number` | `1` | no |

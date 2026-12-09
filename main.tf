@@ -21,6 +21,11 @@ data "aws_ecs_cluster" "existing" {
 locals {
   cluster_id   = var.create_cluster ? aws_ecs_cluster.this[0].id : data.aws_ecs_cluster.existing[0].id
   cluster_name = var.create_cluster ? aws_ecs_cluster.this[0].name : data.aws_ecs_cluster.existing[0].cluster_name
+  effective_container_command = (
+    var.container_command != null
+    ? var.container_command
+    : (var.container_image == "public.ecr.aws/docker/library/busybox:1.36.1" ? ["/bin/sh", "-c", "while true; do sleep 3600; done"] : null)
+  )
 }
 
 resource "aws_cloudwatch_log_group" "this" {
@@ -196,26 +201,28 @@ resource "aws_cloudcontrolapi_resource" "task_definition" {
       { IsolationMode = var.isolation_mode },
       var.attestation_policy == null ? {} : { AttestationPolicy = var.attestation_policy }
     )
-    ContainerDefinitions = [{
-      Name                   = "sandbox-app"
-      Image                  = var.container_image
-      Essential              = true
-      User                   = "10001"
-      ReadonlyRootFilesystem = true
-      Command                = ["/bin/sh", "-c", "while true; do sleep 3600; done"]
-      LogConfiguration = {
-        LogDriver = "awslogs"
-        Options = {
-          "awslogs-group"         = aws_cloudwatch_log_group.this.name
-          "awslogs-region"        = data.aws_region.current.region
-          "awslogs-stream-prefix" = "sandbox"
+    ContainerDefinitions = [merge(
+      {
+        Name                   = "sandbox-app"
+        Image                  = var.container_image
+        Essential              = true
+        User                   = "10001"
+        ReadonlyRootFilesystem = true
+        LogConfiguration = {
+          LogDriver = "awslogs"
+          Options = {
+            "awslogs-group"         = aws_cloudwatch_log_group.this.name
+            "awslogs-region"        = data.aws_region.current.region
+            "awslogs-stream-prefix" = "sandbox"
+          }
         }
-      }
-      LinuxParameters = {
-        InitProcessEnabled = true
-        Capabilities       = { Drop = ["ALL"] }
-      }
-    }]
+        LinuxParameters = {
+          InitProcessEnabled = true
+          Capabilities       = { Drop = ["ALL"] }
+        }
+      },
+      local.effective_container_command == null ? {} : { Command = local.effective_container_command }
+    )]
     Tags = [for key, value in merge(var.tags, { Environment = var.environment }) : { Key = key, Value = value }]
   })
 

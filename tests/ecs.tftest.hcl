@@ -104,3 +104,19 @@ run "existing_cluster_skips_cluster_creation" {
     error_message = "The capacity provider and service must attach to the existing ECS cluster."
   }
 }
+
+run "custom_image_respects_container_command" {
+  command = apply
+
+  variables {
+    cluster_name       = "custom-cmd-test"
+    vpc_id             = "vpc-12345678"
+    private_subnet_ids = ["subnet-12345678"]
+    container_image    = "public.ecr.aws/nginx/nginx-unprivileged:alpine"
+  }
+
+  assert {
+    condition     = !contains(keys(jsondecode(aws_cloudcontrolapi_resource.task_definition.desired_state).ContainerDefinitions[0]), "Command")
+    error_message = "Custom container images must not have their default CMD overridden when container_command is unset."
+  }
+}
