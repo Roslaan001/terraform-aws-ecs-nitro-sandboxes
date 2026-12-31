@@ -60,6 +60,7 @@ The module uses `aws_cloudcontrolapi_resource` for `AWS::ECS::CapacityProvider` 
 | `attestation_policy` | Base64-encoded ECS attestation policy envelope (required for `CONFIDENTIAL_SANDBOX`) | `string` | `null` | no |
 | `desired_count` | Number of Nitro Sandbox tasks to keep running (`0`–`100`) | `number` | `1` | no |
 | `wait_for_steady_state` | Wait until the ECS service reaches steady state during apply | `bool` | `true` | no |
+| `create_log_group` | Create the `/aws/ecs/<cluster_name>` CloudWatch log group (`false` reuses an existing one) | `bool` | `true` | no |
 | `log_retention_days` | CloudWatch Logs retention in days | `number` | `30` | no |
 | `tags` | Tags applied to resources that support tagging | `map(string)` | `{}` | no |
 
@@ -81,7 +82,7 @@ The module uses `aws_cloudcontrolapi_resource` for `AWS::ECS::CapacityProvider` 
 
 ## Related repositories
 
-- [ECS on EC2 Nitro Sandbox parent AMI](https://github.com/Roslaan001/terraform-aws-ecs-ec2-nitro-sandbox-ami) (for self-managed ECS on EC2)
+- [ECS on EC2 Nitro Sandbox parent AMI](https://github.com/Roslaan001/aws-ecs-ec2-nitro-sandbox-ami) (for self-managed ECS on EC2)
 - [Reusable EKS workload module](https://github.com/Roslaan001/terraform-aws-eks-nitro-sandbox-workload)
 - [EC2 Nitro Sandboxes](https://github.com/Roslaan001/terraform-aws-ec2-nitro-sandboxes)
 

@@ -19,8 +19,9 @@ data "aws_ecs_cluster" "existing" {
 }
 
 locals {
-  cluster_id   = var.create_cluster ? aws_ecs_cluster.this[0].id : data.aws_ecs_cluster.existing[0].id
-  cluster_name = var.create_cluster ? aws_ecs_cluster.this[0].name : data.aws_ecs_cluster.existing[0].cluster_name
+  cluster_id     = var.create_cluster ? aws_ecs_cluster.this[0].id : data.aws_ecs_cluster.existing[0].id
+  cluster_name   = var.create_cluster ? aws_ecs_cluster.this[0].name : data.aws_ecs_cluster.existing[0].cluster_name
+  log_group_name = var.create_log_group ? aws_cloudwatch_log_group.this[0].name : "/aws/ecs/${var.cluster_name}"
   effective_container_command = (
     var.container_command != null
     ? var.container_command
@@ -29,6 +30,7 @@ locals {
 }
 
 resource "aws_cloudwatch_log_group" "this" {
+  count             = var.create_log_group ? 1 : 0
   name              = "/aws/ecs/${var.cluster_name}"
   retention_in_days = var.log_retention_days
   tags              = merge(var.tags, { Environment = var.environment })
@@ -211,7 +213,7 @@ resource "aws_cloudcontrolapi_resource" "task_definition" {
         LogConfiguration = {
           LogDriver = "awslogs"
           Options = {
-            "awslogs-group"         = aws_cloudwatch_log_group.this.name
+            "awslogs-group"         = local.log_group_name
             "awslogs-region"        = data.aws_region.current.region
             "awslogs-stream-prefix" = "sandbox"
           }

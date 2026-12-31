@@ -95,6 +95,12 @@ variable "wait_for_steady_state" {
   default     = true
 }
 
+variable "create_log_group" {
+  description = "Create the /aws/ecs/<cluster_name> CloudWatch log group. Set to false when attaching to an existing cluster that already owns that log group."
+  type        = bool
+  default     = true
+}
+
 variable "log_retention_days" {
   description = "CloudWatch Logs retention in days."
   type        = number

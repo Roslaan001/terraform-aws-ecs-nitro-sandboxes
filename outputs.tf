@@ -50,5 +50,5 @@ output "security_group_id" {
 
 output "cloudwatch_log_group_name" {
   description = "CloudWatch Logs group used by the task."
-  value       = aws_cloudwatch_log_group.this.name
+  value       = local.log_group_name
 }

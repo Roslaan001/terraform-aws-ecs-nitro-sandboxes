@@ -89,19 +89,20 @@ run "existing_cluster_skips_cluster_creation" {
 
   variables {
     create_cluster     = false
+    create_log_group   = false
     cluster_name       = "existing-ecs"
     vpc_id             = "vpc-12345678"
     private_subnet_ids = ["subnet-12345678"]
   }
 
   assert {
-    condition     = length(aws_ecs_cluster.this) == 0 && length(data.aws_ecs_cluster.existing) == 1
-    error_message = "Setting create_cluster = false must reuse an existing ECS cluster."
+    condition     = length(aws_ecs_cluster.this) == 0 && length(data.aws_ecs_cluster.existing) == 1 && length(aws_cloudwatch_log_group.this) == 0
+    error_message = "Setting create_cluster = false and create_log_group = false must reuse an existing ECS cluster and log group."
   }
 
   assert {
-    condition     = aws_ecs_service.this.cluster == data.aws_ecs_cluster.existing[0].id && jsondecode(aws_cloudcontrolapi_resource.capacity_provider.desired_state).ClusterName == "existing-ecs"
-    error_message = "The capacity provider and service must attach to the existing ECS cluster."
+    condition     = aws_ecs_service.this.cluster == data.aws_ecs_cluster.existing[0].id && jsondecode(aws_cloudcontrolapi_resource.capacity_provider.desired_state).ClusterName == "existing-ecs" && output.cloudwatch_log_group_name == "/aws/ecs/existing-ecs"
+    error_message = "The capacity provider, service, and log configuration must attach to the existing ECS cluster."
   }
 }
 
