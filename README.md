@@ -6,7 +6,8 @@ Creates an Amazon ECS cluster and configures an AWS Nitro Sandbox Managed Instan
 
 ```hcl
 module "ecs_platform" {
-  source = "github.com/Roslaan001/terraform-aws-ecs-nitro-sandboxes"
+  source  = "Roslaan001/ecs-nitro-sandboxes/aws"
+  version = "0.2.1"
 
   cluster_name       = "sandbox-ecs"
   vpc_id             = aws_vpc.sandbox.id
@@ -33,7 +34,8 @@ The separate workload module consumes the cluster and capacity provider created 
 
 ```hcl
 module "worker" {
-  source = "github.com/Roslaan001/terraform-aws-ecs-nitro-sandboxes//modules/workload"
+  source  = "Roslaan001/ecs-nitro-sandboxes/aws//modules/workload"
+  version = "0.2.1"
 
   workload_name          = "worker"
   cluster_name           = module.ecs_platform.cluster_name
