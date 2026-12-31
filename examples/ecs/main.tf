@@ -120,30 +120,40 @@ resource "aws_route_table_association" "private" {
   route_table_id = aws_route_table.private.id
 }
 
-module "ecs_sandbox" {
+module "ecs_platform" {
   source = "../../"
 
   cluster_name       = var.cluster_name
   environment        = "dev"
   vpc_id             = aws_vpc.this.id
   private_subnet_ids = [for subnet in aws_subnet.private : subnet.id]
-  isolation_mode     = "ISOLATED_SANDBOX"
-  desired_count      = var.desired_count
-  container_image    = "public.ecr.aws/docker/library/busybox:1.36.1"
+}
+
+module "sandbox_workload" {
+  source = "../../modules/workload"
+
+  workload_name          = "sample"
+  cluster_name           = module.ecs_platform.cluster_name
+  capacity_provider_name = module.ecs_platform.capacity_provider_name
+  vpc_id                 = aws_vpc.this.id
+  private_subnet_ids     = [for subnet in aws_subnet.private : subnet.id]
+  isolation_mode         = "ISOLATED_SANDBOX"
+  desired_count          = var.desired_count
+  container_image        = "public.ecr.aws/docker/library/busybox:1.36.1"
 }
 
 output "ecs_cluster_name" {
-  value = module.ecs_sandbox.cluster_name
+  value = module.ecs_platform.cluster_name
 }
 
 output "capacity_provider_name" {
-  value = module.ecs_sandbox.capacity_provider_name
+  value = module.ecs_platform.capacity_provider_name
 }
 
 output "task_definition_arn" {
-  value = module.ecs_sandbox.task_definition_arn
+  value = module.sandbox_workload.task_definition_arn
 }
 
 output "service_name" {
-  value = module.ecs_sandbox.service_name
+  value = module.sandbox_workload.service_name
 }

@@ -23,9 +23,13 @@ jobs:
         run: |
           terraform init -backend=false -input=false
           terraform validate -no-color
+          terraform -chdir=modules/workload init -backend=false -input=false
+          terraform -chdir=modules/workload validate -no-color
           terraform -chdir=examples/ecs init -backend=false -input=false
           terraform -chdir=examples/ecs validate -no-color
       - name: Run module tests
         run: terraform test -no-color
+      - name: Run workload module tests
+        run: terraform -chdir=modules/workload test -no-color
       - name: Run TFLint
         run: tflint --recursive
