@@ -4,7 +4,8 @@ Deploys one task definition and ECS service on an ECS Nitro Sandbox Managed Inst
 
 ```hcl
 module "worker" {
-  source = "github.com/Roslaan001/terraform-aws-ecs-nitro-sandboxes//modules/workload"
+  source  = "Roslaan001/ecs-nitro-sandboxes/aws//modules/workload"
+  version = "0.2.1"
 
   workload_name          = "worker"
   cluster_name           = module.ecs_platform.cluster_name
