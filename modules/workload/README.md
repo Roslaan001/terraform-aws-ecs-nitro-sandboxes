@@ -20,6 +20,19 @@ module "worker" {
 
 For confidential tasks, set `isolation_mode = "CONFIDENTIAL_SANDBOX"` and supply the base64-encoded ECS attestation policy envelope in `attestation_policy`.
 
+## Requirements
+
+| Name | Version |
+| --- | --- |
+| `terraform` | `>= 1.6.0` |
+| `aws` | `>= 6.0.0` |
+
+## Providers
+
+| Name | Version |
+| --- | --- |
+| `aws` | `>= 6.0.0` |
+
 ## Inputs
 
 | Name | Description | Type | Default | Required |
