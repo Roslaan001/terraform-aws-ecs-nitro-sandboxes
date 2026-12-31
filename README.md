@@ -17,6 +17,19 @@ module "ecs_platform" {
 
 The module creates the cluster by default. To configure Nitro Sandbox capacity on an existing ECS cluster, set `create_cluster = false` and pass its name. The VPC and subnets must have outbound connectivity through NAT or the required VPC endpoints.
 
+## Requirements
+
+| Name | Version |
+| --- | --- |
+| `terraform` | `>= 1.6.0` |
+| `aws` | `>= 6.0.0` |
+
+## Providers
+
+| Name | Version |
+| --- | --- |
+| `aws` | `>= 6.0.0` |
+
 ## Outputs
 
 | Name | Description |
