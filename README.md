@@ -80,9 +80,9 @@ Apache 2.0. See [LICENSE](LICENSE).
 
 | Repository | Purpose |
 | --- | --- |
-| [	erraform-aws-eks-nitro-sandboxes](https://github.com/Roslaan001/terraform-aws-eks-nitro-sandboxes) ([Terraform Registry `v0.2.1`](https://registry.terraform.io/modules/Roslaan001/eks-nitro-sandboxes/aws/latest)) | Reusable Terraform module for EKS Auto Mode cluster creation and Nitro Sandbox workloads |
-| [	erraform-aws-eks-nitro-sandboxes-blueprint](https://github.com/Roslaan001/terraform-aws-eks-nitro-sandboxes-blueprint) | End-to-end EKS Auto Mode production blueprint with VPC, Cedar policy, KMS attestation, and startup benchmark |
-| [	erraform-aws-ec2-nitro-sandboxes](https://github.com/Roslaan001/terraform-aws-ec2-nitro-sandboxes) | Terraform module for EC2 Nitro Sandbox parent hosts with Firecracker and a boot-time memory pool |
-| [ws-eks-nitro-sandbox-ami](https://github.com/Roslaan001/aws-eks-nitro-sandbox-ami) | Versioned EKS Nitro Sandbox AMI builder for managed and self-managed node groups |
-| [ws-ecs-ec2-nitro-sandbox-ami](https://github.com/Roslaan001/aws-ecs-ec2-nitro-sandbox-ami) | Amazon ECS on self-managed EC2 Nitro Sandbox parent AMI builder |
-| [ws-ec2-nitro-sandbox-ami](https://github.com/Roslaan001/aws-ec2-nitro-sandbox-ami) | Amazon EC2 Nitro Sandbox parent AMI builder |
+| [`terraform-aws-eks-nitro-sandboxes`](https://github.com/Roslaan001/terraform-aws-eks-nitro-sandboxes) ([Terraform Registry `v0.2.1`](https://registry.terraform.io/modules/Roslaan001/eks-nitro-sandboxes/aws/latest)) | Reusable Terraform module for EKS Auto Mode cluster creation and Nitro Sandbox workloads |
+| [`terraform-aws-eks-nitro-sandboxes-blueprint`](https://github.com/Roslaan001/terraform-aws-eks-nitro-sandboxes-blueprint) | End-to-end EKS Auto Mode production blueprint with VPC, Cedar policy, KMS attestation, and startup benchmark |
+| [`terraform-aws-ec2-nitro-sandboxes`](https://github.com/Roslaan001/terraform-aws-ec2-nitro-sandboxes) | Terraform module for EC2 Nitro Sandbox parent hosts with Firecracker and a boot-time memory pool |
+| [`aws-eks-nitro-sandbox-ami`](https://github.com/Roslaan001/aws-eks-nitro-sandbox-ami) | Versioned EKS Nitro Sandbox AMI builder for managed and self-managed node groups |
+| [`aws-ecs-ec2-nitro-sandbox-ami`](https://github.com/Roslaan001/aws-ecs-ec2-nitro-sandbox-ami) | Amazon ECS on self-managed EC2 Nitro Sandbox parent AMI builder |
+| [`aws-ec2-nitro-sandbox-ami`](https://github.com/Roslaan001/aws-ec2-nitro-sandbox-ami) | Amazon EC2 Nitro Sandbox parent AMI builder |
